@@ -6,6 +6,8 @@
 {
   imports = [
     ./containers.nix
+    ./storage.nix
+    ./timers.nix
     ./user.nix
     # TODO: Add ./hardware-configuration.nix once generated on the target machine
   ];
