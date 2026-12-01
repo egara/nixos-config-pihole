@@ -10,7 +10,7 @@
 - **System modules (`modules/`):**
   - `modules/default.nix`: Entry point. Imports `containers.nix`, `hardware-configuration.nix`, `storage.nix`, `timers.nix`, and `user.nix`. Configures `systemd-boot` (`/boot`, `configurationLimit = 4`), `zramSwap.enable = true`, Nix (flakes, allowUnfree), networking, locale (`Europe/Madrid`, `es`), SSH, and base packages.
   - `modules/hardware-configuration.nix`: Hardware-specific kernel/initrd modules (`x86_64-linux`, Intel microcode, generated with `--no-filesystems`).
-  - `modules/user.nix`: User `egarcia` (`isNormalUser = true`, primary group `users`, `extraGroups = [ "wheel" "docker" ]`) and `sudo`.
+  - `modules/user.nix`: User `egarcia` (`isNormalUser = true`, primary group `users`, `extraGroups = [ "wheel" "docker" ]`, declarative SSH key `rpi4.pub`) and `sudo`.
   - `modules/home.nix`: Home Manager configuration for `egarcia`.
   - `modules/containers.nix`: Docker daemon, `proxy` network, and `systemd` services for `docker compose`.
   - `modules/storage.nix`: `/mnt/defvol` mount (top-level BTRFS volume), `/mnt/data` local directory, and NFS server.
