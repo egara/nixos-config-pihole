@@ -15,7 +15,7 @@ Secrets and `docker-compose.yml` files are **not stored in this repository or in
 - `modules/user.nix` — `egarcia` user and `sudo` configuration.
 - `modules/home.nix` — Home Manager configuration for `egarcia`.
 - `modules/containers.nix` — Docker daemon, external `proxy` network, and `systemd` services for Traefik, Duplicati, and Pi-hole.
-- `modules/storage.nix` — `/mnt/defvol` mount (top-level BTRFS volume) and `/mnt/data` directory for containers.
+- `modules/storage.nix` — `/mnt/defvol` mount (top-level BTRFS volume), `/mnt/data` directory, and NFS server (`192.168.1.0/24`).
 - `modules/timers.nix` — `systemd` timers (maintenance scripts and daily 01:00 poweroff).
 - `bootstrap/` — Secret-free templates (`traefik/` and `duplicati/`) for Phase 1 bootstrap.
 - `AGENTS.md` and `.agents/skills/nixos-pihole-maintenance/` — Rules and modular documentation for LLMs.
