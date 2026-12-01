@@ -105,6 +105,10 @@
     openssl
     unzip
     p7zip
+
+    # AI
+    opencode
+    antigravity-cli
   ];
 
   # This value determines the NixOS release from which the default
