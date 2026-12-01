@@ -75,12 +75,12 @@
   # Console keyboard layout
   console.keyMap = "es";
 
-  # Bootloader (systemd-boot on /boot EFI partition, keeps last 10 generations for rollbacks)
+  # Bootloader (systemd-boot on /boot EFI partition, keeps last 4 generations for rollbacks)
   boot.loader = {
     timeout = 3;
     systemd-boot = {
       enable = true;
-      configurationLimit = 10;
+      configurationLimit = 4;
     };
     efi = {
       canTouchEfiVariables = true;

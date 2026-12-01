@@ -8,7 +8,7 @@
   - `disko-config.nix`: Declarative GPT layout on `/dev/sda` (`512M` EFI `vfat` at `/boot` + `100%` BTRFS `system` with `@`, `@home`, `@snapshots`).
   - `scripts/install.sh`: LiveCD installer script (`disko --mode zap_create_mount`, `nixos-install --flake .#pihole`, rsync to `/mnt/home/egarcia/Zero/nixos-config-pihole`).
 - **System modules (`modules/`):**
-  - `modules/default.nix`: Entry point. Imports `containers.nix`, `hardware-configuration.nix`, `storage.nix`, `timers.nix`, and `user.nix`. Configures `systemd-boot` (`/boot`, `configurationLimit = 10`), `zramSwap.enable = true`, Nix (flakes, allowUnfree), networking, locale (`Europe/Madrid`, `es`), SSH, and base packages.
+  - `modules/default.nix`: Entry point. Imports `containers.nix`, `hardware-configuration.nix`, `storage.nix`, `timers.nix`, and `user.nix`. Configures `systemd-boot` (`/boot`, `configurationLimit = 4`), `zramSwap.enable = true`, Nix (flakes, allowUnfree), networking, locale (`Europe/Madrid`, `es`), SSH, and base packages.
   - `modules/hardware-configuration.nix`: Hardware-specific kernel/initrd modules (`x86_64-linux`, Intel microcode, generated with `--no-filesystems`).
   - `modules/user.nix`: User `egarcia` (`isNormalUser = true`, primary group `users`, `extraGroups = [ "wheel" "docker" ]`) and `sudo`.
   - `modules/home.nix`: Home Manager configuration for `egarcia`.

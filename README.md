@@ -43,7 +43,7 @@ Secrets and `docker-compose.yml` files are **not stored in this repository or in
    - Run `nixos-install --no-root-password --flake .#pihole`.
    - Copy the repository to `/mnt/home/egarcia/Zero/nixos-config-pihole` and set `origin` to SSH (`git@github.com:egara/nixos-config-pihole.git`).
 5. Reboot into the installed system, log in (or SSH), and set the password for `egarcia` using `passwd`.
-   *(Note: `systemd-boot` keeps the last 10 generations at `/boot`, so you can roll back from the boot menu or with `sudo nixos-rebuild switch --rollback`.)*
+   *(Note: `systemd-boot` keeps the last 4 generations at `/boot`, so you can roll back from the boot menu or with `sudo nixos-rebuild switch --rollback`.)*
 
 ---
 
