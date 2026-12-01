@@ -17,4 +17,13 @@
       "noatime"
     ];
   };
+
+  # NFS server sharing /mnt/data on the local network (e.g. for Kodi)
+  # NOTE: Remember to open port 2049 (TCP/UDP) if you enable networking.firewall later
+  services.nfs.server = {
+    enable = true;
+    exports = ''
+      /mnt/data 192.168.1.0/24(rw,sync,no_subtree_check)
+    '';
+  };
 }
