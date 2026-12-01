@@ -13,7 +13,7 @@
   - `modules/user.nix`: User `egarcia` (`isNormalUser = true`, primary group `users`, `extraGroups = [ "wheel" "docker" ]`) and `sudo`.
   - `modules/home.nix`: Home Manager configuration for `egarcia`.
   - `modules/containers.nix`: Docker daemon, `proxy` network, and `systemd` services for `docker compose`.
-  - `modules/storage.nix`: `/mnt/data` mount and NFS server.
+  - `modules/storage.nix`: `/mnt/defvol` mount (top-level BTRFS volume).
   - `modules/timers.nix`: `systemd` timers for maintenance scripts and nightly poweroff.
 
 ## Important Notes
