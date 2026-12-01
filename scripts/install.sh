@@ -29,6 +29,8 @@ fi
 if [ ! -d "$REPO_DIR/.git" ]; then
   mkdir -p "$(dirname "$REPO_DIR")"
   git clone https://github.com/egara/nixos-config-pihole.git "$REPO_DIR"
+else
+  git -C "$REPO_DIR" pull --ff-only
 fi
 
 pushd "$REPO_DIR" > /dev/null
@@ -47,9 +49,10 @@ sudo nix run github:nix-community/disko \
 # Create mount point for the top-level BTRFS volume
 sudo mkdir -p /mnt/mnt/defvol
 
-# Install NixOS from flake
+# Install NixOS from flake (enable flakes explicitly for fresh LiveCDs)
 echo "Installing NixOS (#$TARGET_PROFILE)..."
-sudo nixos-install --no-root-password --flake ".#$TARGET_PROFILE"
+sudo NIX_CONFIG="experimental-features = nix-command flakes" \
+  nixos-install --no-root-password --flake ".#$TARGET_PROFILE"
 
 # Copy repository to the target install and set the remote origin to SSH
 echo "Copying repository to /mnt/home/$TARGET_USER/Zero/nixos-config-pihole..."
