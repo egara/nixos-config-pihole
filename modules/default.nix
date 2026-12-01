@@ -6,10 +6,10 @@
 {
   imports = [
     ./containers.nix
+    ./hardware-configuration.nix
     ./storage.nix
     ./timers.nix
     ./user.nix
-    # TODO: Add ./hardware-configuration.nix once generated on the target machine
   ];
 
   # Nix settings
