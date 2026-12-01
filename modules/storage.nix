@@ -1,15 +1,27 @@
 { ... }:
 
 {
-  # Ensure /mnt/data exists with permissions matching the Ansible setup
+  # Ensure /mnt/defvol and /mnt/data exist with expected permissions
   systemd.tmpfiles.rules = [
+    "d /mnt/defvol 0755 root root -"
     "d /mnt/data 0777 nobody nogroup -"
   ];
 
-  # Automount USB drive for media/data storage
-  # TODO: Once on the target machine, replace `/dev/sda1` with `/dev/disk/by-uuid/<UUID>` from `blkid`
+  # Mount top-level BTRFS volume for snapshot management (@, @home, @snapshots)
+  fileSystems."/mnt/defvol" = {
+    device = "/dev/disk/by-label/system";
+    fsType = "btrfs";
+    options = [
+      "subvol=/"
+      "compress=zstd"
+      "noatime"
+    ];
+  };
+
+  # Automount USB drive for media/data storage (/dev/sda is the OS disk)
+  # TODO: Once on the target machine, replace `/dev/sdb1` with `/dev/disk/by-uuid/<UUID>` from `blkid`
   fileSystems."/mnt/data" = {
-    device = "/dev/sda1";
+    device = "/dev/sdb1";
     fsType = "auto";
     options = [
       "user"

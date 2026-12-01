@@ -31,9 +31,8 @@
     hostName = "pihole";
     useDHCP = false;
 
-    # NOTE: Check the actual interface name on the target hardware with `ip link`
     interfaces = {
-      eth0 = {
+      enp1s0 = {
         useDHCP = false;
         ipv4 = {
           addresses = [
@@ -76,8 +75,24 @@
   # Console keyboard layout
   console.keyMap = "es";
 
+  # Bootloader (systemd-boot on /boot EFI partition, keeps last 10 generations for rollbacks)
+  boot.loader = {
+    timeout = 3;
+    systemd-boot = {
+      enable = true;
+      configurationLimit = 10;
+    };
+    efi = {
+      canTouchEfiVariables = true;
+      efiSysMountPoint = "/boot";
+    };
+  };
+
   # Clean /tmp on boot
   boot.tmp.cleanOnBoot = true;
+
+  # Compressed in-RAM swap (no disk swap partition needed on 16GB headless server)
+  zramSwap.enable = true;
 
   # SSH daemon for remote terminal access
   services.openssh = {

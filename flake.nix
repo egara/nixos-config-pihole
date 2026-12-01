@@ -10,6 +10,11 @@
       url = "github:nix-community/home-manager";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    disko = {
+      url = "github:nix-community/disko";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   nixConfig = {
@@ -28,6 +33,7 @@
       self,
       nixpkgs,
       home-manager,
+      disko,
       ...
     }@inputs:
     let
@@ -44,6 +50,10 @@
           };
 
           modules = [
+            # Declarative disk partitioning (BTRFS + EFI)
+            disko.nixosModules.disko
+            ./disko-config.nix
+
             # Main server configuration (imports containers.nix and user.nix)
             ./modules
 
