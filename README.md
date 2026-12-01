@@ -27,22 +27,12 @@ Secrets and `docker-compose.yml` files are **not stored in this repository or in
 ### 0. Direct Installation from NixOS LiveCD (`disko` + BTRFS)
 1. Boot the target server from a **NixOS LiveCD** (as a regular user, e.g. `nixos`).
 2. Verify that the target 512 GB disk is `/dev/sda` (`lsblk`) and check the network interface name (`ip link`; `modules/default.nix` expects `enp1s0` with static IP `192.168.1.30/24`, gateway `192.168.1.1`, and temporary DNS `8.8.8.8`).
-3. Clone this repository into `~/Zero/nixos-config-pihole` (if `git` is not available in the LiveCD shell, run `nix-shell -p git` first):
+3. Run the one-line installer (clones the repo, partitions `/dev/sda` with `disko`, creates `/mnt/mnt/defvol`, runs `nixos-install`, and copies the repo to `/home/egarcia/Zero/nixos-config-pihole`):
    ```bash
-   mkdir -p ~/Zero
-   git clone https://github.com/egara/nixos-config-pihole.git ~/Zero/nixos-config-pihole
-   cd ~/Zero/nixos-config-pihole
+   curl -sL https://raw.githubusercontent.com/egara/nixos-config-pihole/main/scripts/install.sh | bash
    ```
-4. Run the automated installation script (as a **regular user**, not `root` — it will prompt for `sudo`):
-   ```bash
-   ./scripts/install.sh
-   ```
-   This will:
-   - Partition and format `/dev/sda` with `disko` (`512M` EFI on `/boot` + BTRFS `system` label with `@` → `/`, `@home` → `/home`, and `@snapshots`).
-   - Create `/mnt/mnt/defvol` for the top-level BTRFS volume (`subvol=/`).
-   - Run `nixos-install --no-root-password --flake .#pihole`.
-   - Copy the repository to `/mnt/home/egarcia/Zero/nixos-config-pihole` and set `origin` to SSH (`git@github.com:egara/nixos-config-pihole.git`).
-5. Reboot into the installed system, log in (or SSH), and set the password for `egarcia` using `passwd`.
+   *(If `git` is not included in your LiveCD image, run `nix-shell -p git` first.)*
+4. Reboot into the installed system, log in (or SSH), and set the password for `egarcia` using `passwd`.
    *(Note: `systemd-boot` keeps the last 4 generations at `/boot`, so you can roll back from the boot menu or with `sudo nixos-rebuild switch --rollback`.)*
 
 ---
