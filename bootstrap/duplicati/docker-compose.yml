@@ -1,0 +1,40 @@
+services:
+  duplicati:
+    image: linuxserver/duplicati
+    container_name: duplicati
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - proxy
+    environment:
+      - PUID=0
+      - PGID=0
+      - TZ=Europe/Madrid
+      - SETTINGS_ENCRYPTION_KEY=${SETTINGS_ENCRYPTION_KEY}
+      - DUPLICATI__WEBSERVICE_PASSWORD=${DUPLICATI_WEBSERVICE_PASSWORD}
+    volumes:
+      # Path to config
+      - ./data/config:/config
+      # Path to local backups (only needed for local backups, not cloud)
+      - ./data/backups:/backups
+      # Path to source data backed up by Duplicati
+      - /home/egarcia/drive/raspberry_pi_4:/source
+      - /etc:/source_etc
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.duplicati.entrypoints=http"
+      - "traefik.http.routers.duplicati.rule=Host(`duplicati.estoes.es`)"
+      - "traefik.http.middlewares.duplicati-https-redirect.redirectscheme.scheme=https"
+      - "traefik.http.routers.duplicati.middlewares=duplicati-https-redirect"
+      - "traefik.http.routers.duplicati-secure.entrypoints=https"
+      - "traefik.http.routers.duplicati-secure.rule=Host(`duplicati.estoes.es`)"
+      - "traefik.http.routers.duplicati-secure.tls=true"
+      - "traefik.http.routers.duplicati-secure.tls.certresolver=cloudflare"
+      - "traefik.http.routers.duplicati-secure.service=duplicati"
+      - "traefik.http.services.duplicati.loadbalancer.server.port=8200"
+      - "traefik.docker.network=proxy"
+
+networks:
+  proxy:
+    external: true

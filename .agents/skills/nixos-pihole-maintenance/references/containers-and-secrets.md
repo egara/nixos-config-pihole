@@ -1,8 +1,10 @@
 # Containers, Secrets, and Two-Phase Workflow
 
 ## Secrets Boundary
-- `docker-compose.yml`, `traefik.yml`, `acme.json`, and other configurations containing tokens/passwords **must NOT** be stored in this repository or in `/nix/store`.
-- They live in `/home/egarcia/drive/raspberry_pi_4/docker/` and are backed up encrypted to Dropbox via **Duplicati**.
+- `docker-compose.yml` files with hardcoded secrets, `acme.json`, and `.env` files **must NOT** be stored in this repository or in `/nix/store`.
+- Secret-free templates for Phase 1 (`traefik` and `duplicati`) live in `bootstrap/` using `${VAR}` placeholders and `.env.example` files.
+- Runtime files and secrets live in `/home/egarcia/drive/raspberry_pi_4/docker/` and are backed up encrypted to Dropbox via **Duplicati**.
+- `.gitignore` excludes `.env`, `*.env`, `acme.json`, and `data/`.
 
 ## Orchestration in `modules/containers.nix`
 - `virtualisation.docker`: `enable = true`, `storageDriver = "overlay2"`, `daemon.settings.dns = [ "1.1.1.1" "8.8.8.8" ]`.

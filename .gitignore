@@ -1,0 +1,6 @@
+# Secrets and runtime data
+.env
+*.env
+acme.json
+data/
+result

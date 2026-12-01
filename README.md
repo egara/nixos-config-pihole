@@ -15,6 +15,7 @@ Secrets and `docker-compose.yml` files are **not stored in this repository or in
 - `modules/containers.nix` — Docker daemon, external `proxy` network, and `systemd` services for Traefik, Duplicati, and Pi-hole.
 - `modules/storage.nix` — `/mnt/data` mount and NFS server (`192.168.1.0/24`).
 - `modules/timers.nix` — `systemd` timers (maintenance scripts and daily 01:00 poweroff).
+- `bootstrap/` — Secret-free templates (`traefik/` and `duplicati/`) for Phase 1 bootstrap.
 - `AGENTS.md` and `.agents/skills/nixos-pihole-maintenance/` — Rules and modular documentation for LLMs.
 
 ---
@@ -22,32 +23,53 @@ Secrets and `docker-compose.yml` files are **not stored in this repository or in
 ## Setup From Scratch
 
 ### 0. Base NixOS Preparation
-1. Install base NixOS on the target server and generate `hardware-configuration.nix`:
+1. Install a minimal base NixOS on the target server (using the standard installer), then clone this repository on the server:
+   ```bash
+   git clone <YOUR_REPO_URL> ~/nixos-config-pihole
+   cd ~/nixos-config-pihole
+   ```
+   *(If `git` is not installed in the base system yet, run `nix-shell -p git` first.)*
+2. Generate `hardware-configuration.nix` inside `modules/` and stage it so Git/Flakes can see it:
    ```bash
    sudo nixos-generate-config --show-hardware-config > modules/hardware-configuration.nix
+   git add -N modules/hardware-configuration.nix
    ```
-2. Uncomment `./hardware-configuration.nix` in `modules/default.nix`.
-3. Check the actual network interface name with `ip link` and update `modules/default.nix` if it is not `eth0` (configured static IP: `192.168.1.30/24`, gateway `192.168.1.1`).
-4. Ensure `networking.nameservers` in `modules/default.nix` temporarily points to `[ "8.8.8.8" ]` (required before Pi-hole is restored).
-5. Apply the initial configuration:
+3. Uncomment `./hardware-configuration.nix` in `modules/default.nix`.
+4. Check the actual network interface name with `ip link` and update `modules/default.nix` if it is not `eth0` (configured static IP: `192.168.1.30/24`, gateway `192.168.1.1`).
+5. Ensure `networking.nameservers` in `modules/default.nix` temporarily points to `[ "8.8.8.8" ]` (required before Pi-hole is restored).
+6. Apply the initial configuration. Because Flakes are not enabled yet in a fresh NixOS base install, pass `--extra-experimental-features` on this first run (afterwards `modules/default.nix` enables them permanently):
    ```bash
-   sudo nixos-rebuild switch --flake .#pihole
+   sudo nixos-rebuild switch --flake .#pihole --extra-experimental-features "nix-command flakes"
    ```
-6. Change the default password for `egarcia` using `passwd`.
+7. Change the default password for `egarcia` using `passwd`.
 
 ---
 
 ### Phase 1: Traefik and Duplicati Bootstrap
 NixOS will already have created `/home/egarcia/drive/raspberry_pi_4/docker` and the `proxy` Docker network.
 
-1. Manually copy the initial **Traefik** (`conf/traefik.yml`, `conf/acme.json` with `600` permissions, and `docker-compose.yml`) and **Duplicati** (`docker-compose.yml`) folders to:
-   - `/home/egarcia/drive/raspberry_pi_4/docker/traefik/`
-   - `/home/egarcia/drive/raspberry_pi_4/docker/duplicati/`
-2. Start both services via `systemd`:
+1. Copy the secret-free bootstrap templates from `bootstrap/` into the runtime Docker directory:
+   ```bash
+   cp -r bootstrap/traefik /home/egarcia/drive/raspberry_pi_4/docker/
+   cp -r bootstrap/duplicati /home/egarcia/drive/raspberry_pi_4/docker/
+   ```
+2. Create the `.env` files from the examples and fill in your secrets:
+   ```bash
+   cp /home/egarcia/drive/raspberry_pi_4/docker/traefik/.env.example /home/egarcia/drive/raspberry_pi_4/docker/traefik/.env
+   cp /home/egarcia/drive/raspberry_pi_4/docker/duplicati/.env.example /home/egarcia/drive/raspberry_pi_4/docker/duplicati/.env
+   nano /home/egarcia/drive/raspberry_pi_4/docker/traefik/.env
+   nano /home/egarcia/drive/raspberry_pi_4/docker/duplicati/.env
+   ```
+3. Create an empty `acme.json` with strict permissions for Traefik:
+   ```bash
+   touch /home/egarcia/drive/raspberry_pi_4/docker/traefik/conf/acme.json
+   chmod 600 /home/egarcia/drive/raspberry_pi_4/docker/traefik/conf/acme.json
+   ```
+4. Start both services via `systemd`:
    ```bash
    sudo systemctl start docker-traefik docker-duplicati
    ```
-3. Verify they are running:
+5. Verify they are running:
    ```bash
    docker ps
    ```
