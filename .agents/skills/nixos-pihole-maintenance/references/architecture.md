@@ -1,11 +1,14 @@
 # Flake and Module Architecture
 
 - **Main flake:** `flake.nix`
-  - Inputs: `nixpkgs` (`nixos-unstable`) and `home-manager` (`follows = "nixpkgs"`).
+  - Inputs: `nixpkgs` (`nixos-unstable`), `home-manager` (`follows = "nixpkgs"`), and `disko` (`follows = "nixpkgs"`).
   - Defined host: `nixosConfigurations.pihole` (`x86_64-linux`, `username = "egarcia"`).
   - `specialArgs` and `home-manager.extraSpecialArgs` pass `inputs` and `username`.
+- **Disk & Installer:**
+  - `disko-config.nix`: Declarative GPT layout on `/dev/sda` (`512M` EFI `vfat` at `/boot` + `100%` BTRFS `system` with `@`, `@home`, `@snapshots`).
+  - `scripts/install.sh`: LiveCD installer script (`disko --mode zap_create_mount`, `nixos-install --flake .#pihole`, rsync to `/mnt/home/egarcia/Zero/nixos-config-pihole`).
 - **System modules (`modules/`):**
-  - `modules/default.nix`: Entry point. Imports `containers.nix`, `storage.nix`, `timers.nix`, `user.nix` (and pending `./hardware-configuration.nix` on the target machine). Configures Nix (flakes, allowUnfree), networking, locale (`Europe/Madrid`, `es`), SSH, and base packages.
+  - `modules/default.nix`: Entry point. Imports `containers.nix`, `storage.nix`, `timers.nix`, `user.nix` (and pending `./hardware-configuration.nix` generated with `--no-filesystems`). Configures `systemd-boot` (`/boot`, `configurationLimit = 10`), `zramSwap.enable = true`, Nix (flakes, allowUnfree), networking, locale (`Europe/Madrid`, `es`), SSH, and base packages.
   - `modules/user.nix`: User `egarcia` (`isNormalUser = true`, primary group `users`, `extraGroups = [ "wheel" "docker" ]`) and `sudo`.
   - `modules/home.nix`: Home Manager configuration for `egarcia`.
   - `modules/containers.nix`: Docker daemon, `proxy` network, and `systemd` services for `docker compose`.

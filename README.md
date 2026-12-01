@@ -8,8 +8,10 @@ Secrets and `docker-compose.yml` files are **not stored in this repository or in
 
 ## Repository Structure
 
-- `flake.nix` — Flake definition (`nixosConfigurations.pihole`, `nixpkgs` unstable, and `home-manager`).
-- `modules/default.nix` — Base system configuration (static IP, SSH, localization, packages).
+- `flake.nix` — Flake definition (`nixosConfigurations.pihole`, `nixpkgs` unstable, `home-manager`, and `disko`).
+- `disko-config.nix` — Declarative disk layout for `/dev/sda` (`512M` EFI on `/boot` + BTRFS with `@`, `@home`, `@snapshots` subvolumes).
+- `scripts/install.sh` — LiveCD installation script (runs `disko`, `nixos-install`, and copies the repo to `/home/egarcia/Zero/nixos-config-pihole`).
+- `modules/default.nix` — Base system configuration (`systemd-boot`, `zramSwap`, static IP, SSH, localization, packages).
 - `modules/user.nix` — `egarcia` user and `sudo` configuration.
 - `modules/home.nix` — Home Manager configuration for `egarcia`.
 - `modules/containers.nix` — Docker daemon, external `proxy` network, and `systemd` services for Traefik, Duplicati, and Pi-hole.
@@ -22,26 +24,32 @@ Secrets and `docker-compose.yml` files are **not stored in this repository or in
 
 ## Setup From Scratch
 
-### 0. Base NixOS Preparation
-1. Install a minimal base NixOS on the target server (using the standard installer), then clone this repository on the server:
+### 0. Direct Installation from NixOS LiveCD (`disko` + BTRFS)
+1. Boot the target server from a **NixOS LiveCD** (as a regular user, e.g. `nixos`).
+2. Verify that the target 512 GB disk is `/dev/sda` (`lsblk`) and check the network interface name (`ip link`; `modules/default.nix` expects `enp1s0` with static IP `192.168.1.30/24`, gateway `192.168.1.1`, and temporary DNS `8.8.8.8`).
+3. Clone this repository into `~/Zero/nixos-config-pihole` (if `git` is not available in the LiveCD shell, run `nix-shell -p git` first):
    ```bash
-   git clone <YOUR_REPO_URL> ~/nixos-config-pihole
-   cd ~/nixos-config-pihole
+   mkdir -p ~/Zero
+   git clone https://github.com/egara/nixos-config-pihole.git ~/Zero/nixos-config-pihole
+   cd ~/Zero/nixos-config-pihole
    ```
-   *(If `git` is not installed in the base system yet, run `nix-shell -p git` first.)*
-2. Generate `hardware-configuration.nix` inside `modules/` and stage it so Git/Flakes can see it:
+4. If `modules/hardware-configuration.nix` is not yet committed for this hardware, generate it **without filesystems** (since `disko-config.nix` manages `/` and `/boot`, and `modules/storage.nix` manages `/mnt/defvol` and `/mnt/data`) and stage it:
    ```bash
-   sudo nixos-generate-config --show-hardware-config > modules/hardware-configuration.nix
+   sudo nixos-generate-config --no-filesystems --show-hardware-config > modules/hardware-configuration.nix
    git add -N modules/hardware-configuration.nix
    ```
-3. Uncomment `./hardware-configuration.nix` in `modules/default.nix`.
-4. Check the actual network interface name with `ip link` and update `modules/default.nix` if it is not `eth0` (configured static IP: `192.168.1.30/24`, gateway `192.168.1.1`).
-5. Ensure `networking.nameservers` in `modules/default.nix` temporarily points to `[ "8.8.8.8" ]` (required before Pi-hole is restored).
-6. Apply the initial configuration. Because Flakes are not enabled yet in a fresh NixOS base install, pass `--extra-experimental-features` on this first run (afterwards `modules/default.nix` enables them permanently):
+   *(Make sure `./hardware-configuration.nix` is uncommented in `modules/default.nix`.)*
+5. Run the automated installation script (as a **regular user**, not `root` — it will prompt for `sudo`):
    ```bash
-   sudo nixos-rebuild switch --flake .#pihole --extra-experimental-features "nix-command flakes"
+   ./scripts/install.sh
    ```
-7. Change the default password for `egarcia` using `passwd`.
+   This will:
+   - Partition and format `/dev/sda` with `disko` (`512M` EFI on `/boot` + BTRFS `system` label with `@` → `/`, `@home` → `/home`, and `@snapshots`).
+   - Create `/mnt/mnt/defvol` for the top-level BTRFS volume (`subvol=/`).
+   - Run `nixos-install --no-root-password --flake .#pihole`.
+   - Copy the repository to `/mnt/home/egarcia/Zero/nixos-config-pihole` and set `origin` to SSH (`git@github.com:egara/nixos-config-pihole.git`).
+6. Reboot into the installed system, log in (or SSH), and set the password for `egarcia` using `passwd`.
+   *(Note: `systemd-boot` keeps the last 10 generations at `/boot`, so you can roll back from the boot menu or with `sudo nixos-rebuild switch --rollback`.)*
 
 ---
 
