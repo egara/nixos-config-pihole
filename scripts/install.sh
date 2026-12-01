@@ -1,21 +1,28 @@
 #!/usr/bin/env bash
 
-# Script for installing NixOS on the pihole server from a LiveCD
-# --------------------------------------------------------------
+# One-line installer for NixOS on the pihole server from a LiveCD
+# ----------------------------------------------------------------
+# Usage:
+#   curl -sL https://raw.githubusercontent.com/egara/nixos-config-pihole/main/scripts/install.sh | bash
 #
 # @author: Eloy García Almadén
 # @email: eloy.garcia.pca@gmail.com
 # GitHub: https://github.com/egara/nixos-config-pihole
-# --------------------------------------------------------------
+# ----------------------------------------------------------------
 
 set -euo pipefail
 
-TARGET_PROFILE="${1:-pihole}"
-TARGET_USER="${2:-egarcia}"
-REPO_DIR="${REPO_DIR:-$HOME/Zero/nixos-config-pihole}"
+TARGET_PROFILE="pihole"
+TARGET_USER="egarcia"
+REPO_DIR="$HOME/Zero/nixos-config-pihole"
 
 if [ "$(id -u)" -eq 0 ]; then
-  echo "ERROR! $(basename "$0") should be run as a regular user"
+  echo "ERROR! This script must be run as a regular user (not root)."
+  exit 1
+fi
+
+if ! command -v git >/dev/null 2>&1; then
+  echo "ERROR! 'git' is required. Run 'nix-shell -p git' first and re-run."
   exit 1
 fi
 
@@ -41,18 +48,16 @@ sudo nix run github:nix-community/disko \
 sudo mkdir -p /mnt/mnt/defvol
 
 # Install NixOS from flake
-echo "Installing NixOS profile #$TARGET_PROFILE..."
+echo "Installing NixOS (#$TARGET_PROFILE)..."
 sudo nixos-install --no-root-password --flake ".#$TARGET_PROFILE"
 
-# Rsync repository to the target install and set the remote origin to SSH
+# Copy repository to the target install and set the remote origin to SSH
 echo "Copying repository to /mnt/home/$TARGET_USER/Zero/nixos-config-pihole..."
 sudo mkdir -p "/mnt/home/$TARGET_USER/Zero"
-sudo rsync -a --delete "$REPO_DIR/" "/mnt/home/$TARGET_USER/Zero/nixos-config-pihole/"
+sudo rm -rf "/mnt/home/$TARGET_USER/Zero/nixos-config-pihole"
+sudo cp -a "$REPO_DIR" "/mnt/home/$TARGET_USER/Zero/nixos-config-pihole"
 sudo chown -R 1000:100 "/mnt/home/$TARGET_USER/Zero"
-pushd "/mnt/home/$TARGET_USER/Zero/nixos-config-pihole" > /dev/null
-sudo git config --global --add safe.directory "/mnt/home/$TARGET_USER/Zero/nixos-config-pihole" || true
-git remote set-url origin git@github.com:egara/nixos-config-pihole.git
-popd > /dev/null
+git -C "/mnt/home/$TARGET_USER/Zero/nixos-config-pihole" remote set-url origin git@github.com:egara/nixos-config-pihole.git
 
 popd > /dev/null
 
