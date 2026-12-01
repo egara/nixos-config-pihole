@@ -16,3 +16,4 @@ Declarative **NixOS (Flakes + Home Manager)** configuration for the `pihole` hom
 4. **Living documentation (primary rule):** Every change to architecture, modules, services, ports, or deployment steps **must** be immediately reflected in:
    - [README.md](./README.md) (step-by-step user guide).
    - The corresponding files in `.agents/skills/nixos-pihole-maintenance/references/` (technical context for future LLMs).
+5. **Atomic commits & direct push:** Make atomic commits per feature/functionality and push them directly to `origin`.
