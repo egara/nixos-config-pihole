@@ -33,13 +33,7 @@ Secrets and `docker-compose.yml` files are **not stored in this repository or in
    git clone https://github.com/egara/nixos-config-pihole.git ~/Zero/nixos-config-pihole
    cd ~/Zero/nixos-config-pihole
    ```
-4. If `modules/hardware-configuration.nix` is not yet committed for this hardware, generate it **without filesystems** (since `disko-config.nix` manages `/` and `/boot`, and `modules/storage.nix` manages `/mnt/defvol` and `/mnt/data`) and stage it:
-   ```bash
-   sudo nixos-generate-config --no-filesystems --show-hardware-config > modules/hardware-configuration.nix
-   git add -N modules/hardware-configuration.nix
-   ```
-   *(Make sure `./hardware-configuration.nix` is uncommented in `modules/default.nix`.)*
-5. Run the automated installation script (as a **regular user**, not `root` — it will prompt for `sudo`):
+4. Run the automated installation script (as a **regular user**, not `root` — it will prompt for `sudo`):
    ```bash
    ./scripts/install.sh
    ```
@@ -48,7 +42,7 @@ Secrets and `docker-compose.yml` files are **not stored in this repository or in
    - Create `/mnt/mnt/defvol` for the top-level BTRFS volume (`subvol=/`).
    - Run `nixos-install --no-root-password --flake .#pihole`.
    - Copy the repository to `/mnt/home/egarcia/Zero/nixos-config-pihole` and set `origin` to SSH (`git@github.com:egara/nixos-config-pihole.git`).
-6. Reboot into the installed system, log in (or SSH), and set the password for `egarcia` using `passwd`.
+5. Reboot into the installed system, log in (or SSH), and set the password for `egarcia` using `passwd`.
    *(Note: `systemd-boot` keeps the last 10 generations at `/boot`, so you can roll back from the boot menu or with `sudo nixos-rebuild switch --rollback`.)*
 
 ---
