@@ -73,8 +73,9 @@
     };
   };
 
-  # Console keyboard layout
-  console.keyMap = "es";
+  # Console keyboard layout (derived from XKB Spanish layout so AltGr+Ñ and AltGr+4 behave as on desktop)
+  services.xserver.xkb.layout = "es";
+  console.useXkbConfig = true;
 
   # Bootloader (systemd-boot on /boot EFI partition, keeps last 4 generations for rollbacks)
   boot.loader = {
