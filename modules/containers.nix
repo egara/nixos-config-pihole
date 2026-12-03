@@ -9,18 +9,27 @@ let
   dockerBaseDir = "/home/${username}/drive/raspberry_pi_4/docker";
 
   # Helper to manage a docker-compose stack via systemd without storing secrets in /nix/store.
-  # The service stays inactive until its docker-compose.yml exists on disk.
+  # When bootstrapDir is set, copies secret-free templates once if docker-compose.yml is missing.
+  # Otherwise, the service stays inactive until its docker-compose.yml is restored on disk.
   mkComposeService =
     {
       name,
       after ? [ ],
       envFile ? null,
+      bootstrapDir ? null,
       extraServiceConfig ? { },
     }:
     let
       stackDir = "${dockerBaseDir}/${name}";
       composeBin = "${pkgs.docker-compose}/bin/docker-compose";
       envArg = if envFile != null then "--env-file ${envFile} " else "";
+      bootstrapScript = pkgs.writeShellScript "bootstrap-${name}" ''
+        if [ ! -f "${stackDir}/docker-compose.yml" ]; then
+          mkdir -p "${stackDir}"
+          cp -rn --no-preserve=mode "${bootstrapDir}/." "${stackDir}/"
+          chown -R ${username}:users "${stackDir}"
+        fi
+      '';
     in
     {
       description = "Docker Compose stack for ${name}";
@@ -34,7 +43,11 @@ let
         "docker-proxy-network.service"
       ];
       wantedBy = [ "multi-user.target" ];
-      unitConfig.ConditionPathExists = "${stackDir}/docker-compose.yml";
+      unitConfig =
+        if bootstrapDir == null then
+          { ConditionPathExists = "${stackDir}/docker-compose.yml"; }
+        else
+          { };
       path = [
         pkgs.docker
         pkgs.docker-compose
@@ -46,6 +59,7 @@ let
         ExecStart = "${composeBin} ${envArg}up -d";
         ExecStop = "${composeBin} ${envArg}down";
       }
+      // (if bootstrapDir != null then { ExecStartPre = "${bootstrapScript}"; } else { })
       // extraServiceConfig;
     };
 in
@@ -90,16 +104,18 @@ in
       '';
     };
 
-    # Phase 1: Bootstrap stacks (env vars injected from sops-nix rendered templates)
+    # Phase 1: Bootstrap stacks (templates copied if missing, env vars injected from sops-nix)
     docker-traefik = mkComposeService {
       name = "traefik";
       envFile = config.sops.templates."traefik.env".path;
+      bootstrapDir = ../bootstrap/traefik;
     };
 
     docker-duplicati = mkComposeService {
       name = "duplicati";
       after = [ "docker-traefik.service" ];
       envFile = config.sops.templates."duplicati.env".path;
+      bootstrapDir = ../bootstrap/duplicati;
     };
 
     # Phase 2: Restored stack (starts automatically once restored by Duplicati)
