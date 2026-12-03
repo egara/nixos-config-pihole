@@ -29,12 +29,13 @@ Secrets and `docker-compose.yml` files are **not stored in this repository or in
 ### 0. Direct Installation from NixOS LiveCD (`disko` + BTRFS)
 1. Boot the target server from a **NixOS LiveCD** (as a regular user, e.g. `nixos`).
 2. Verify that the target 512 GB disk is `/dev/sda` (`lsblk`) and check the network interface name (`ip link`; `modules/default.nix` expects `enp1s0` with static IP `192.168.1.30/24`, gateway `192.168.1.1`, and temporary DNS `8.8.8.8`).
-3. Run the one-line installer (clones the repo, partitions `/dev/sda` with `disko`, creates `/mnt/mnt/defvol`, runs `nixos-install`, and copies the repo to `/home/egarcia/Zero/nixos-config-pihole`):
+3. *(Optional, for automatic `sops-nix` decryption on first boot)* Copy your dedicated `age` key (`~/.ssh/pihole_age.key` from your workstation) to `~/.ssh/pihole_age.key` or `/tmp/pihole_age.key` on the LiveCD.
+4. Run the one-line installer (clones the repo, partitions `/dev/sda` with `disko`, installs `/var/lib/sops-nix/key.txt` if present, runs `nixos-install`, and copies the repo to `/home/egarcia/Zero/nixos-config-pihole`):
    ```bash
    curl -sL https://raw.githubusercontent.com/egara/nixos-config-pihole/main/scripts/install.sh | bash
    ```
    *(If `git` is not included in your LiveCD image, run `nix-shell -p git` first.)*
-4. Reboot into the installed system, log in (or SSH), and set the password for `egarcia` using `passwd`.
+5. Reboot into the installed system, log in (or SSH), and set the password for `egarcia` using `passwd`.
    *(Note: `systemd-boot` keeps the last 4 generations at `/boot`, so you can roll back from the boot menu or with `sudo nixos-rebuild switch --rollback`.)*
 
 ---
