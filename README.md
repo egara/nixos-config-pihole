@@ -40,22 +40,17 @@ Secrets and `docker-compose.yml` files are **not stored in this repository or in
 
 ---
 
-### Phase 1: Traefik and Duplicati Bootstrap (with `sops-nix`)
-NixOS will already have created `/home/egarcia/drive/raspberry_pi_4/docker`, an empty `acme.json` (`0600`), the `proxy` Docker network, and decrypted `traefik.env` / `duplicati.env` into `/run/secrets/rendered/` from `secrets/secrets.yaml` (using `/var/lib/sops-nix/key.txt`).
+### Phase 1: Traefik and Duplicati Bootstrap (Automated with `sops-nix`)
+NixOS automatically prepares `/home/egarcia/drive/raspberry_pi_4/docker`, copies the secret-free `bootstrap/traefik` and `bootstrap/duplicati` templates (if not already present), creates an empty `acme.json` (`0600`), creates the `proxy` Docker network, decrypts `traefik.env` / `duplicati.env` into `/run/secrets/rendered/` from `secrets/secrets.yaml` (using `/var/lib/sops-nix/key.txt`), and starts both services.
 
-1. Edit `secrets/secrets.yaml` from your workstation (`sops secrets/secrets.yaml`) to set the 5 Phase 1 values (`DUCKDNS_TOKEN`, `CF_DNS_API_TOKEN`, `TRAEFIK_BASICAUTH_USERS`, `SETTINGS_ENCRYPTION_KEY`, `DUPLICATI_WEBSERVICE_PASSWORD`), commit, and push.
-2. Copy the secret-free bootstrap templates from `bootstrap/` into the runtime Docker directory on the server:
+1. *(If not already populated)* Edit `secrets/secrets.yaml` from your workstation (`sops secrets/secrets.yaml`) to set the 5 Phase 1 values (`DUCKDNS_TOKEN`, `CF_DNS_API_TOKEN`, `TRAEFIK_BASICAUTH_USERS`, `SETTINGS_ENCRYPTION_KEY`, `DUPLICATI_WEBSERVICE_PASSWORD`), commit, and push.
+2. On the server (if you updated `secrets/secrets.yaml` after installation), pull and apply:
    ```bash
    cd ~/Zero/nixos-config-pihole
-   cp -r bootstrap/traefik /home/egarcia/drive/raspberry_pi_4/docker/
-   cp -r bootstrap/duplicati /home/egarcia/drive/raspberry_pi_4/docker/
-   ```
-3. Ensure `/var/lib/sops-nix/key.txt` (`chmod 600`) is present on the server, pull the latest repo, and apply the NixOS configuration (which automatically starts `docker-traefik` and `docker-duplicati` with `--env-file` from `sops-nix`):
-   ```bash
    git pull
    sudo nixos-rebuild switch --flake .#pihole
    ```
-4. Verify they are running:
+3. Verify both containers are running:
    ```bash
    docker ps
    ```

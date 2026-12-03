@@ -12,9 +12,9 @@
 - `virtualisation.docker`: `enable = true`, `storageDriver = "overlay2"`, `daemon.settings.dns = [ "1.1.1.1" "8.8.8.8" ]`.
 - `systemd.tmpfiles.rules`: Ensures `/home/egarcia/drive/raspberry_pi_4/docker` (`0775 egarcia users`) and `traefik/conf/acme.json` (`0600 egarcia users`) exist.
 - `systemd.services.docker-proxy-network`: Creates the external `proxy` Docker network if it does not exist.
-- `systemd` services based on `docker compose` (via the `mkComposeService` helper, supporting an optional `envFile` passed via `--env-file`):
-  - `docker-traefik`: Starts `/home/egarcia/drive/raspberry_pi_4/docker/traefik/docker-compose.yml` if present (`ConditionPathExists`) using `sops.templates."traefik.env".path`.
-  - `docker-duplicati`: Starts `/home/egarcia/drive/raspberry_pi_4/docker/duplicati/docker-compose.yml` if present using `sops.templates."duplicati.env".path`.
+- `systemd` services based on `docker compose` (via the `mkComposeService` helper, supporting optional `envFile` via `--env-file` and `bootstrapDir` via `ExecStartPre` non-destructive copy):
+  - `docker-traefik`: Auto-bootstraps from `bootstrap/traefik` if `docker-compose.yml` is missing, and runs using `sops.templates."traefik.env".path`.
+  - `docker-duplicati`: Auto-bootstraps from `bootstrap/duplicati` if `docker-compose.yml` is missing, and runs using `sops.templates."duplicati.env".path`.
   - `docker-pihole`: Starts `/home/egarcia/drive/raspberry_pi_4/docker/pihole/docker-compose.yml` if present (after Duplicati restore) and runs `docker exec pihole pihole -a -i all` non-interactively (non-blocking).
 
 ## Differences from Ansible (`rpi4`)
