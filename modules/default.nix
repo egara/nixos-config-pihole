@@ -7,6 +7,7 @@
   imports = [
     ./containers.nix
     ./hardware-configuration.nix
+    ./secrets.nix
     ./storage.nix
     ./timers.nix
     ./user.nix

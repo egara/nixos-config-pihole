@@ -1,0 +1,7 @@
+keys:
+  - &pihole age10mutclnugd6dlvxnn4yq3xkmnycu6xmhdgfma0nhcne5hfdha9gsvhe2zh
+creation_rules:
+  - path_regex: secrets/[^/]+\.(yaml|yml|env|json)$
+    key_groups:
+      - age:
+          - *pihole

@@ -15,6 +15,11 @@
       url = "github:nix-community/disko";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    sops-nix = {
+      url = "github:Mic92/sops-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   nixConfig = {
@@ -34,6 +39,7 @@
       nixpkgs,
       home-manager,
       disko,
+      sops-nix,
       ...
     }@inputs:
     let
@@ -53,6 +59,9 @@
             # Declarative disk partitioning (BTRFS + EFI)
             disko.nixosModules.disko
             ./disko-config.nix
+
+            # Declarative secrets management (SOPS + age, decrypted in RAM)
+            sops-nix.nixosModules.sops
 
             # Main server configuration (imports containers.nix and user.nix)
             ./modules

@@ -1,4 +1,5 @@
 {
+  config,
   pkgs,
   username,
   ...
@@ -13,11 +14,13 @@ let
     {
       name,
       after ? [ ],
+      envFile ? null,
       extraServiceConfig ? { },
     }:
     let
       stackDir = "${dockerBaseDir}/${name}";
       composeBin = "${pkgs.docker-compose}/bin/docker-compose";
+      envArg = if envFile != null then "--env-file ${envFile} " else "";
     in
     {
       description = "Docker Compose stack for ${name}";
@@ -40,8 +43,8 @@ let
         Type = "oneshot";
         RemainAfterExit = true;
         WorkingDirectory = stackDir;
-        ExecStart = "${composeBin} up -d";
-        ExecStop = "${composeBin} down";
+        ExecStart = "${composeBin} ${envArg}up -d";
+        ExecStop = "${composeBin} ${envArg}down";
       }
       // extraServiceConfig;
     };
@@ -60,11 +63,14 @@ in
     };
   };
 
-  # Ensure base directory for container data/compose files exists
+  # Ensure base directory for container data/compose files and Traefik acme.json exist
   systemd.tmpfiles.rules = [
     "d /home/${username}/drive 0775 ${username} users -"
     "d /home/${username}/drive/raspberry_pi_4 0775 ${username} users -"
     "d ${dockerBaseDir} 0775 ${username} users -"
+    "d ${dockerBaseDir}/traefik 0775 ${username} users -"
+    "d ${dockerBaseDir}/traefik/conf 0775 ${username} users -"
+    "f ${dockerBaseDir}/traefik/conf/acme.json 0600 ${username} users -"
   ];
 
   systemd.services = {
@@ -84,14 +90,16 @@ in
       '';
     };
 
-    # Phase 1: Bootstrap stacks (copied manually before Duplicati restore)
+    # Phase 1: Bootstrap stacks (env vars injected from sops-nix rendered templates)
     docker-traefik = mkComposeService {
       name = "traefik";
+      envFile = config.sops.templates."traefik.env".path;
     };
 
     docker-duplicati = mkComposeService {
       name = "duplicati";
       after = [ "docker-traefik.service" ];
+      envFile = config.sops.templates."duplicati.env".path;
     };
 
     # Phase 2: Restored stack (starts automatically once restored by Duplicati)
