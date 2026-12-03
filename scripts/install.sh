@@ -70,14 +70,13 @@ echo "Installing NixOS (#$TARGET_PROFILE)..."
 sudo NIX_CONFIG="experimental-features = nix-command flakes" \
   nixos-install --no-root-password --flake ".#$TARGET_PROFILE"
 
-# Copy repository to the target install and set the remote origin to SSH
+# Copy repository to the target install (keep HTTPS origin so `git pull` works without a GitHub SSH key)
 echo "Copying repository to /mnt/home/$TARGET_USER/Zero/nixos-config-pihole..."
 TARGET_REPO="/mnt/home/$TARGET_USER/Zero/nixos-config-pihole"
 sudo rm -rf "$TARGET_REPO"
 sudo mkdir -p "$TARGET_REPO"
 sudo cp -a "$REPO_DIR/." "$TARGET_REPO/"
 sudo chown -R 1000:100 "/mnt/home/$TARGET_USER/Zero"
-git -C "$TARGET_REPO" remote set-url origin git@github.com:egara/nixos-config-pihole.git
 
 popd > /dev/null
 
