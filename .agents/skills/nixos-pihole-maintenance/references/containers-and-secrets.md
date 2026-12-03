@@ -1,18 +1,20 @@
 # Containers, Secrets, and Two-Phase Workflow
 
 ## Secrets Boundary
-- `docker-compose.yml` files with hardcoded secrets, `acme.json`, and `.env` files **must NOT** be stored in this repository or in `/nix/store`.
-- Secret-free templates for Phase 1 (`traefik` and `duplicati`) live in `bootstrap/` using `${VAR}` placeholders and `.env.example` files.
-- Runtime files and secrets live in `/home/egarcia/drive/raspberry_pi_4/docker/` and are backed up encrypted to Dropbox via **Duplicati**.
+- Plaintext secrets, `docker-compose.yml` files with hardcoded secrets, `acme.json`, and plaintext `.env` files **must NOT** be stored in this repository or in `/nix/store`.
+- Phase 1 secrets (`DUCKDNS_TOKEN`, `CF_DNS_API_TOKEN`, `TRAEFIK_BASICAUTH_USERS`, `SETTINGS_ENCRYPTION_KEY`, `DUPLICATI_WEBSERVICE_PASSWORD`) are stored **SOPS-encrypted** in `secrets/secrets.yaml` (`.sops.yaml`, single dedicated `age` key).
+- `modules/secrets.nix` uses `sops-nix` (key at `/var/lib/sops-nix/key.txt`) to decrypt in RAM and render `/run/secrets/rendered/traefik.env` and `/run/secrets/rendered/duplicati.env`.
+- Secret-free templates for Phase 1 (`traefik` and `duplicati`) live in `bootstrap/` using `${VAR}` placeholders.
+- Runtime files and restored Phase 2 secrets live in `/home/egarcia/drive/raspberry_pi_4/docker/` and are backed up encrypted to Dropbox via **Duplicati**.
 - `.gitignore` excludes `.env`, `*.env`, `acme.json`, and `data/`.
 
 ## Orchestration in `modules/containers.nix`
 - `virtualisation.docker`: `enable = true`, `storageDriver = "overlay2"`, `daemon.settings.dns = [ "1.1.1.1" "8.8.8.8" ]`.
-- `systemd.tmpfiles.rules`: Ensures `/home/egarcia/drive/raspberry_pi_4/docker` exists (`0775 egarcia users`).
+- `systemd.tmpfiles.rules`: Ensures `/home/egarcia/drive/raspberry_pi_4/docker` (`0775 egarcia users`) and `traefik/conf/acme.json` (`0600 egarcia users`) exist.
 - `systemd.services.docker-proxy-network`: Creates the external `proxy` Docker network if it does not exist.
-- `systemd` services based on `docker compose` (via the `mkComposeService` helper):
-  - `docker-traefik`: Starts `/home/egarcia/drive/raspberry_pi_4/docker/traefik/docker-compose.yml` if present (`ConditionPathExists`).
-  - `docker-duplicati`: Starts `/home/egarcia/drive/raspberry_pi_4/docker/duplicati/docker-compose.yml` if present.
+- `systemd` services based on `docker compose` (via the `mkComposeService` helper, supporting an optional `envFile` passed via `--env-file`):
+  - `docker-traefik`: Starts `/home/egarcia/drive/raspberry_pi_4/docker/traefik/docker-compose.yml` if present (`ConditionPathExists`) using `sops.templates."traefik.env".path`.
+  - `docker-duplicati`: Starts `/home/egarcia/drive/raspberry_pi_4/docker/duplicati/docker-compose.yml` if present using `sops.templates."duplicati.env".path`.
   - `docker-pihole`: Starts `/home/egarcia/drive/raspberry_pi_4/docker/pihole/docker-compose.yml` if present (after Duplicati restore) and runs `docker exec pihole pihole -a -i all` non-interactively (non-blocking).
 
 ## Differences from Ansible (`rpi4`)

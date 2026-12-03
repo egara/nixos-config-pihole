@@ -8,10 +8,12 @@ Secrets and `docker-compose.yml` files are **not stored in this repository or in
 
 ## Repository Structure
 
-- `flake.nix` — Flake definition (`nixosConfigurations.pihole`, `nixpkgs` unstable, `home-manager`, and `disko`).
+- `flake.nix` — Flake definition (`nixosConfigurations.pihole`, `nixpkgs` unstable, `home-manager`, `disko`, and `sops-nix`).
 - `disko-config.nix` — Declarative disk layout for `/dev/sda` (`512M` EFI on `/boot` + BTRFS with `@`, `@home`, `@snapshots` subvolumes).
-- `scripts/install.sh` — LiveCD installation script (runs `disko`, `nixos-install`, and copies the repo to `/home/egarcia/Zero/nixos-config-pihole`).
+- `.sops.yaml` & `secrets/secrets.yaml` — SOPS/age configuration and encrypted Phase 1 secrets (decrypted in RAM by `sops-nix`).
+- `scripts/install.sh` — LiveCD installation script (runs `disko`, installs `/var/lib/sops-nix/key.txt` if present, runs `nixos-install`, and copies the repo to `/home/egarcia/Zero/nixos-config-pihole`).
 - `modules/default.nix` — Base system configuration (`systemd-boot`, `zramSwap`, static IP, SSH, localization, packages).
+- `modules/secrets.nix` — `sops-nix` configuration rendering `traefik.env` and `duplicati.env` in `/run/secrets/rendered/`.
 - `modules/user.nix` — `egarcia` user and `sudo` configuration.
 - `modules/home.nix` — Home Manager configuration for `egarcia`.
 - `modules/containers.nix` — Docker daemon, external `proxy` network, and `systemd` services for Traefik, Duplicati, and Pi-hole.
@@ -37,31 +39,22 @@ Secrets and `docker-compose.yml` files are **not stored in this repository or in
 
 ---
 
-### Phase 1: Traefik and Duplicati Bootstrap
-NixOS will already have created `/home/egarcia/drive/raspberry_pi_4/docker` and the `proxy` Docker network.
+### Phase 1: Traefik and Duplicati Bootstrap (with `sops-nix`)
+NixOS will already have created `/home/egarcia/drive/raspberry_pi_4/docker`, an empty `acme.json` (`0600`), the `proxy` Docker network, and decrypted `traefik.env` / `duplicati.env` into `/run/secrets/rendered/` from `secrets/secrets.yaml` (using `/var/lib/sops-nix/key.txt`).
 
-1. Copy the secret-free bootstrap templates from `bootstrap/` into the runtime Docker directory:
+1. Edit `secrets/secrets.yaml` from your workstation (`sops secrets/secrets.yaml`) to set the 5 Phase 1 values (`DUCKDNS_TOKEN`, `CF_DNS_API_TOKEN`, `TRAEFIK_BASICAUTH_USERS`, `SETTINGS_ENCRYPTION_KEY`, `DUPLICATI_WEBSERVICE_PASSWORD`), commit, and push.
+2. Copy the secret-free bootstrap templates from `bootstrap/` into the runtime Docker directory on the server:
    ```bash
+   cd ~/Zero/nixos-config-pihole
    cp -r bootstrap/traefik /home/egarcia/drive/raspberry_pi_4/docker/
    cp -r bootstrap/duplicati /home/egarcia/drive/raspberry_pi_4/docker/
    ```
-2. Create the `.env` files from the examples and fill in your secrets:
+3. Ensure `/var/lib/sops-nix/key.txt` (`chmod 600`) is present on the server, pull the latest repo, and apply the NixOS configuration (which automatically starts `docker-traefik` and `docker-duplicati` with `--env-file` from `sops-nix`):
    ```bash
-   cp /home/egarcia/drive/raspberry_pi_4/docker/traefik/.env.example /home/egarcia/drive/raspberry_pi_4/docker/traefik/.env
-   cp /home/egarcia/drive/raspberry_pi_4/docker/duplicati/.env.example /home/egarcia/drive/raspberry_pi_4/docker/duplicati/.env
-   nano /home/egarcia/drive/raspberry_pi_4/docker/traefik/.env
-   nano /home/egarcia/drive/raspberry_pi_4/docker/duplicati/.env
+   git pull
+   sudo nixos-rebuild switch --flake .#pihole
    ```
-3. Create an empty `acme.json` with strict permissions for Traefik:
-   ```bash
-   touch /home/egarcia/drive/raspberry_pi_4/docker/traefik/conf/acme.json
-   chmod 600 /home/egarcia/drive/raspberry_pi_4/docker/traefik/conf/acme.json
-   ```
-4. Start both services via `systemd`:
-   ```bash
-   sudo systemctl start docker-traefik docker-duplicati
-   ```
-5. Verify they are running:
+4. Verify they are running:
    ```bash
    docker ps
    ```
