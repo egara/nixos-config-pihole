@@ -15,4 +15,4 @@ Replaces Ansible crontabs using `systemd.services` + `systemd.timers`:
 
 ### Notes on Scripts in NixOS
 - All script jobs use `ConditionPathExists` so they stay idle until Duplicati restores `~/drive/raspberry_pi_4/scripts/`.
-- They run via `${pkgs.bash}/bin/bash` with an explicit `PATH` (`bash`, `coreutils`, `curl`, `docker`, `findutils`, `gawk`, `gnugrep`, `gnused`) because `/bin/bash` does not exist by default on NixOS.
+- They run via `${pkgs.bash}/bin/bash` with an explicit `PATH` (`bash`, `coreutils`, `curl`, `docker`, `findutils`, `gawk`, `gnugrep`, `gnused`, `iputils`) because `/bin/bash` does not exist by default on NixOS.
