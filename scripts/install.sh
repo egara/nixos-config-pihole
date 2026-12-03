@@ -49,6 +49,22 @@ sudo nix run github:nix-community/disko \
 # Create mount point for the top-level BTRFS volume
 sudo mkdir -p /mnt/mnt/defvol
 
+# Install sops-nix age key if present on the LiveCD (e.g. copied to ~/.ssh/pihole_age.key or /tmp/pihole_age.key)
+SOPS_KEY_SRC=""
+if [ -f "$HOME/.ssh/pihole_age.key" ]; then
+  SOPS_KEY_SRC="$HOME/.ssh/pihole_age.key"
+elif [ -f "/tmp/pihole_age.key" ]; then
+  SOPS_KEY_SRC="/tmp/pihole_age.key"
+fi
+
+if [ -n "$SOPS_KEY_SRC" ]; then
+  echo "Installing sops-nix age key to /mnt/var/lib/sops-nix/key.txt..."
+  sudo install -D -m 600 -o root -g root "$SOPS_KEY_SRC" /mnt/var/lib/sops-nix/key.txt
+else
+  echo "WARNING: No age key found at ~/.ssh/pihole_age.key or /tmp/pihole_age.key."
+  echo "Copy your age key to /mnt/var/lib/sops-nix/key.txt (chmod 600) before rebooting so sops-nix can decrypt secrets."
+fi
+
 # Install NixOS from flake (enable flakes explicitly for fresh LiveCDs)
 echo "Installing NixOS (#$TARGET_PROFILE)..."
 sudo NIX_CONFIG="experimental-features = nix-command flakes" \
