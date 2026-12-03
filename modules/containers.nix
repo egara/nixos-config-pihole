@@ -82,6 +82,7 @@ in
     "d /home/${username}/drive 0775 ${username} users -"
     "d /home/${username}/drive/raspberry_pi_4 0775 ${username} users -"
     "d ${dockerBaseDir} 0775 ${username} users -"
+    "d ${dockerBaseDir}/duplicati 0775 ${username} users -"
     "d ${dockerBaseDir}/traefik 0775 ${username} users -"
     "d ${dockerBaseDir}/traefik/conf 0775 ${username} users -"
     "f ${dockerBaseDir}/traefik/conf/acme.json 0600 ${username} users -"
