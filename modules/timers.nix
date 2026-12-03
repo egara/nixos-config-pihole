@@ -28,6 +28,7 @@ let
           gawk
           gnugrep
           gnused
+          iputils
         ];
         serviceConfig = {
           Type = "oneshot";
