@@ -64,6 +64,13 @@ let
     };
 in
 {
+  # Kernel modules required by containers using legacy iptables (e.g. WireGuard / wg-easy)
+  boot.kernelModules = [
+    "ip_tables"
+    "iptable_nat"
+    "iptable_filter"
+  ];
+
   # Docker daemon
   virtualisation.docker = {
     enable = true;
