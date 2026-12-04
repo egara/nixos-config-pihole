@@ -77,6 +77,9 @@
   services.xserver.xkb.layout = "es";
   console.useXkbConfig = true;
 
+  # Use latest Linux kernel (e.g. for Intel N100 hardware support)
+  boot.kernelPackages = pkgs.linuxPackages_latest;
+
   # Bootloader (systemd-boot on /boot EFI partition, keeps last 4 generations for rollbacks)
   boot.loader = {
     timeout = 3;
