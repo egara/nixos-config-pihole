@@ -9,7 +9,7 @@
 ## Scheduled Tasks (`modules/timers.nix`)
 Replaces Ansible crontabs using `systemd.services` + `systemd.timers`:
 - `pihole-check` (`minutely`): `~/drive/raspberry_pi_4/scripts/pihole.sh`
-- `duckdns-update` (`*:0/5`): `~/drive/raspberry_pi_4/scripts/duck.sh`
+- `duckdns-update` (`*:0/5`): `~/drive/raspberry_pi_4/scripts/duck.sh` (writes to `~/duckdns/duck.log`, directory ensured via `systemd.tmpfiles.rules`).
 - `autoremove-torrents` (`*:0/10`): `~/drive/raspberry_pi_4/scripts/autoremove-torrents.sh`
 - `nightly-poweroff` (`*-*-* 01:00:00`): `systemctl poweroff` (`Persistent = false`).
 
