@@ -65,6 +65,11 @@ let
   };
 in
 {
+  # Ensure log directory for duck.sh exists
+  systemd.tmpfiles.rules = [
+    "d /home/${username}/duckdns 0755 ${username} users -"
+  ];
+
   systemd.services = {
     pihole-check = piholeCheck.service;
     duckdns-update = duckdnsUpdate.service;
