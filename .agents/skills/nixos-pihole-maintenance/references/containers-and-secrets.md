@@ -9,6 +9,7 @@
 - `.gitignore` excludes `.env`, `*.env`, `acme.json`, and `data/`.
 
 ## Orchestration in `modules/containers.nix`
+- `boot.kernelModules`: Loads `ip_tables`, `iptable_nat`, and `iptable_filter` so containers using legacy `iptables` (such as WireGuard / `wg-easy`) can initialize NAT rules.
 - `virtualisation.docker`: `enable = true`, `storageDriver = "overlay2"`, `daemon.settings.dns = [ "1.1.1.1" "8.8.8.8" ]`.
 - `systemd.tmpfiles.rules`: Ensures `/home/egarcia/drive/raspberry_pi_4/docker` (`0775 egarcia users`) and `traefik/conf/acme.json` (`0600 egarcia users`) exist.
 - `systemd.services.docker-proxy-network`: Creates the external `proxy` Docker network if it does not exist.
