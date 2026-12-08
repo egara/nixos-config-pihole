@@ -6,10 +6,16 @@ entryPoints:
     address: ":80"
     forwardedHeaders:
       insecure: true
+    transport:
+      respondingTimeouts:
+        readTimeout: 600s
   https:
     address: ":443"
     forwardedHeaders:
       insecure: true
+    transport:
+      respondingTimeouts:
+        readTimeout: 600s
   dns-tls:
     address: ":853"
     forwardedHeaders:
