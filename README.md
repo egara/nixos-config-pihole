@@ -88,18 +88,55 @@ NixOS automatically prepares `/home/egarcia/drive/raspberry_pi_4/docker`, copies
 ---
 
 ### Phase 3: Self-Hosted VPN (`Headscale` + `Headplane` + NixOS `tailscale`)
-`modules/default.nix` enables `services.tailscale` with `useRoutingFeatures = "server"` so `pihole` can act as a **Subnet Router** (`192.168.1.0/24`) and **Exit Node** for a self-hosted **Headscale + Headplane** stack (`https://headscale.estoes.es` and `/admin`) running via Docker Compose in `/home/egarcia/drive/raspberry_pi_4/docker/headscale/`.
+`modules/default.nix` enables `services.tailscale` with `useRoutingFeatures = "server"` so `pihole` can act as a **Subnet Router** (`192.168.1.0/24`) and **Exit Node** for the self-hosted **Headscale + Headplane** stack (`https://headscale.estoes.es` and `/admin`) running via Docker Compose in `/home/egarcia/drive/raspberry_pi_4/docker/headscale/`.
 
-1. Ensure `headscale.estoes.es` is **DNS-Only (unproxied)** in Cloudflare (`PROXIED=false` in `cloudflare-ddns`), because Cloudflare Proxy breaks Tailscale's `ts2021` `POST` WebSocket upgrade.
-2. After `sudo nixos-rebuild switch --flake .#pihole`, register `pihole` against Headscale:
+#### What Duplicati Restores vs. Manual Steps on a Fresh Install
+- **Covered by Duplicati backup (`/home/egarcia/drive/raspberry_pi_4/docker/`):**
+  - `headscale/` (`docker-compose.yaml`, `headscale-config/config.yaml`, `headscale-data/db.sqlite`, `headscale-data/noise_private.key`, `headplane-config/config.yaml`, `headplane-data/`, `headplane-api-key.txt`).
+  - `cloudflare-ddns/docker-compose.yaml` (including `cloudflare-ddns-unproxied` for `headscale.estoes.es` with `PROXIED=false`).
+  - `pihole/` Local DNS (`192.168.1.30 headscale.estoes.es headscale` in `pihole.toml`, needed so `pihole` and LAN clients resolve `headscale.estoes.es` locally instead of hitting the router's WAN IP).
+- **NOT covered by Duplicati (host state in `/var/lib/tailscale/`):**
+  - After a fresh NixOS installation, `pihole` generates a new Tailscale machine key, so it must be re-registered in Headscale and have its routes re-approved.
+  - Because `headscale` and `cloudflare-ddns` are not `systemd`-managed in `modules/containers.nix`, start them with `docker-compose up -d` after restoring the backup.
+
+#### Step-by-Step Setup / Re-registration
+1. Start the `cloudflare-ddns` and `headscale` stacks (if not already running):
+   ```bash
+   cd /home/egarcia/drive/raspberry_pi_4/docker/cloudflare-ddns && docker-compose up -d
+   cd /home/egarcia/drive/raspberry_pi_4/docker/headscale && docker-compose up -d
+   ```
+2. *(First-time setup only, if `db.sqlite` is brand new)* Create the Headscale user and an API key for Headplane:
+   ```bash
+   docker exec headscale headscale users create egarcia
+   docker exec headscale headscale apikeys create --expiration 365d > /home/egarcia/drive/raspberry_pi_4/docker/headscale/headplane-api-key.txt
+   chmod 600 /home/egarcia/drive/raspberry_pi_4/docker/headscale/headplane-api-key.txt
+   ```
+3. *(Fresh NixOS reinstall only)* If an old `pihole` node still exists in the restored `db.sqlite`, delete it first so the new one is not renamed to `pihole-1`:
+   ```bash
+   docker exec headscale headscale nodes list
+   docker exec headscale headscale nodes delete -i <OLD_NODE_ID>
+   ```
+4. Register `pihole` against Headscale as Subnet Router + Exit Node:
    ```bash
    sudo tailscale up --login-server https://headscale.estoes.es --advertise-routes=192.168.1.0/24 --advertise-exit-node
    ```
-3. Approve the node and its advertised routes in Headscale (or via Headplane at `https://headscale.estoes.es/admin`):
+   Copy the `--auth-id` shown in the output URL and approve the registration:
+   ```bash
+   docker exec headscale headscale auth register --auth-id <AUTH_ID> --user egarcia
+   ```
+5. Approve the advertised routes (`192.168.1.0/24` and Exit Node `0.0.0.0/0,::/0`):
    ```bash
    docker exec headscale headscale nodes list
    docker exec headscale headscale nodes approve-routes --identifier <NODE_ID> --routes 192.168.1.0/24,0.0.0.0/0,::/0
    ```
+6. **Log in to Headplane Web UI:**
+   - Open `https://headscale.estoes.es/admin` and paste the API key from:
+     ```bash
+     cat /home/egarcia/drive/raspberry_pi_4/docker/headscale/headplane-api-key.txt
+     ```
+7. **Connect client devices:**
+   - **Linux:** `sudo tailscale up --login-server https://headscale.estoes.es` (add `--exit-node=100.64.0.1 --exit-node-allow-lan-access=true` to route all internet traffic through home).
+   - **Mobile / Windows / macOS:** In the official Tailscale app, choose **Use alternate server** (`https://headscale.estoes.es`), then run `docker exec headscale headscale auth register --auth-id <AUTH_ID> --user egarcia` (or approve it in Headplane).
 
 ---
 
