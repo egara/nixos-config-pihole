@@ -116,9 +116,9 @@ NixOS automatically prepares `/home/egarcia/drive/raspberry_pi_4/docker`, copies
    docker exec headscale headscale nodes list
    docker exec headscale headscale nodes delete -i <OLD_NODE_ID>
    ```
-4. Register `pihole` against Headscale as Subnet Router + Exit Node:
+4. Register `pihole` against Headscale as Subnet Router + Exit Node (`--accept-dns=false` keeps `pihole`'s own `/etc/resolv.conf` pointing directly to `192.168.1.30` instead of `100.100.100.100`):
    ```bash
-   sudo tailscale up --login-server https://headscale.estoes.es:8443 --advertise-routes=192.168.1.0/24 --advertise-exit-node
+   sudo tailscale up --login-server https://headscale.estoes.es:8443 --advertise-routes=192.168.1.0/24 --advertise-exit-node --accept-dns=false
    ```
    Copy the `--auth-id` shown in the output URL and approve the registration:
    ```bash
