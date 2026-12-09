@@ -104,6 +104,12 @@
     enable = true;
   };
 
+  # Tailscale client (Subnet Router + Exit Node for self-hosted Headscale)
+  services.tailscale = {
+    enable = true;
+    useRoutingFeatures = "server";
+  };
+
   # Session environment variables
   environment.sessionVariables = {
     EDITOR = "nano";

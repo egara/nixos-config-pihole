@@ -14,3 +14,7 @@
 ## Firewall
 - Currently `networking.firewall.enable = false;` for initial setup.
 - If enabled later, open at least: `22` (SSH), `53` TCP/UDP (DNS), `67` UDP (DHCP if used by Pi-hole), `80` and `443` (Traefik), `853` (DNS-over-TLS if used), and `2049` TCP/UDP (NFS).
+
+## Tailscale / Headscale (`services.tailscale`)
+- `modules/default.nix` enables `services.tailscale` with `useRoutingFeatures = "server"` (enables IPv4/IPv6 forwarding) so `pihole` acts as a Subnet Router (`192.168.1.0/24`) and Exit Node for the self-hosted Headscale + Headplane Docker stack (`/home/egarcia/drive/raspberry_pi_4/docker/headscale/`).
+- `headscale.estoes.es` must remain **unproxied** (`PROXIED=false` in `cloudflare-ddns`) so Cloudflare does not break `ts2021` WebSocket upgrades.

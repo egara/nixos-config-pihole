@@ -87,6 +87,22 @@ NixOS automatically prepares `/home/egarcia/drive/raspberry_pi_4/docker`, copies
 
 ---
 
+### Phase 3: Self-Hosted VPN (`Headscale` + `Headplane` + NixOS `tailscale`)
+`modules/default.nix` enables `services.tailscale` with `useRoutingFeatures = "server"` so `pihole` can act as a **Subnet Router** (`192.168.1.0/24`) and **Exit Node** for a self-hosted **Headscale + Headplane** stack (`https://headscale.estoes.es` and `/admin`) running via Docker Compose in `/home/egarcia/drive/raspberry_pi_4/docker/headscale/`.
+
+1. Ensure `headscale.estoes.es` is **DNS-Only (unproxied)** in Cloudflare (`PROXIED=false` in `cloudflare-ddns`), because Cloudflare Proxy breaks Tailscale's `ts2021` `POST` WebSocket upgrade.
+2. After `sudo nixos-rebuild switch --flake .#pihole`, register `pihole` against Headscale:
+   ```bash
+   sudo tailscale up --login-server https://headscale.estoes.es --advertise-routes=192.168.1.0/24 --advertise-exit-node
+   ```
+3. Approve the node and its advertised routes in Headscale (or via Headplane at `https://headscale.estoes.es/admin`):
+   ```bash
+   docker exec headscale headscale nodes list
+   docker exec headscale headscale nodes approve-routes --identifier <NODE_ID> --routes 192.168.1.0/24,0.0.0.0/0,::/0
+   ```
+
+---
+
 ## Useful Maintenance Commands
 
 ```bash
